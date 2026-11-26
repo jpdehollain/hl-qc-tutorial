@@ -3,11 +3,36 @@ import CodeRunner from "./CodeRunner";
 import BlochPlayer from "./BlochPlayer";
 import { useCodeRun } from "../lib/usePython";
 import { fmtComplex } from "../lib/format";
+import { EXAMPLE_TWO_QUBIT } from "../data/exampleTwoQubit";
+import ExampleNote from "./ExampleNote";
 import rawCode from "../python/two_qubit.py?raw";
 import collect from "../python/collect_two.py?raw";
 import "./Demos.css";
 
 const defaultCode = rawCode.replace(/\r\n/g, "\n");
+
+// The saved example is for the demo's default setup: the two starting states and the
+// Hamiltonian, exactly as they are in two_qubit.py. These are those three lines.
+const defaultLine = (start) => defaultCode.split("\n").find((line) => line.startsWith(start));
+const DEFAULT_SETUP = [
+  { start: "psi_1 = ", line: defaultLine("psi_1 = ") },
+  { start: "psi_2 = ", line: defaultLine("psi_2 = ") },
+  { start: "H = ", line: defaultLine("H = ") },
+];
+
+const isDefaultSetup = (code) => {
+  const lines = code.split("\n");
+  return DEFAULT_SETUP.every(({ line }) => lines.includes(line));
+};
+
+// Put the default setup back, keeping any other changes the reader has made to the code.
+function withDefaultSetup(code) {
+  const next = DEFAULT_SETUP.reduce(
+    (c, { start, line }) => c.replace(new RegExp(`^${start}.*$`, "m"), () => line),
+    code
+  );
+  return isDefaultSetup(next) ? next : defaultCode;
+}
 
 // Each preset is the right-hand side of one line of the Python code above
 // (`psi_1 = ...` or `psi_2 = ...`). `bloch` is where that state sits on the sphere.
@@ -43,11 +68,13 @@ function hintFor(k1, k2) {
 export default function TwoQubitDemo() {
   const [code, setCode] = useState(defaultCode);
   const { status, stdout, error, result, pythonPhase, run } = useCodeRun();
+  const [example, setExample] = useState(false); // showing the saved example instead of a calculated result?
 
   const key1 = selected(code, 1);
   const key2 = selected(code, 2);
 
   function apply(next) {
+    setExample(false);
     setCode(next);
     if (pythonPhase === "ready") run(next, collect); // Python already loaded: show the result straight away
   }
@@ -65,18 +92,32 @@ export default function TwoQubitDemo() {
   );
 
   const hint = hintFor(key1, key2);
+  const exampleShown = example && isDefaultSetup(code);
+  const shown = exampleShown ? EXAMPLE_TWO_QUBIT : result;
 
   return (
     <div className="demo">
       <div className="demo-controls">
         {menu(1, key1)}
         {menu(2, key2)}
+        <button
+          className="demo-button demo-button-quiet"
+          onClick={() => {
+            setCode(withDefaultSetup(code));
+            setExample(true);
+          }}
+        >
+          Use example results
+        </button>
       </div>
 
       <CodeRunner
         code={code}
         onChange={setCode}
-        onRun={() => run(code, collect)}
+        onRun={() => {
+          setExample(false);
+          run(code, collect);
+        }}
         onReset={() => setCode(defaultCode)}
         status={status}
         pythonPhase={pythonPhase}
@@ -86,11 +127,11 @@ export default function TwoQubitDemo() {
 
       <BlochPlayer
         titles={["Qubit 1", "Qubit 2"]}
-        times={result?.times}
-        data={result ? [result.bloch1, result.bloch2] : null}
+        times={shown?.times}
+        data={shown ? [shown.bloch1, shown.bloch2] : null}
         readout={({ t, index }) => {
-          const e = result.entanglement[index];
-          const a = result.amps[index];
+          const e = shown.entanglement[index];
+          const a = shown.amps[index];
           return (
             <>
               <span>t = {t.toFixed(2)} s</span>
@@ -109,6 +150,15 @@ export default function TwoQubitDemo() {
         }}
       />
 
+      <ExampleNote show={exampleShown}>
+        {"This is a saved example for the default setup (qubit 1 in |0\u27e9, qubit 2 in |1\u27e9), not calculated on your device. Press Run to calculate it yourself."}
+      </ExampleNote>
+      {pythonPhase === "error" && !exampleShown && (
+        <p className="demo-hint">
+          Python couldn't be loaded here (some school and work networks block it). You can still see an example of
+          the default setup with &ldquo;Use example results&rdquo;.
+        </p>
+      )}
       {hint && <p className="demo-hint">{hint}</p>}
     </div>
   );

@@ -5,15 +5,15 @@
 // author's computer. Replace the numbers with your own measurements if you like;
 // the matrix size and memory are worked out from n.
 const MEASURED = [
-  [2, 0.00025],
-  [3, 0.00019],
-  [4, 0.00031],
-  [5, 0.00072],
-  [6, 0.00447],
-  [7, 0.02735],
-  [8, 0.14235],
-  [9, 2.688],
-  [10, 39.67],
+  [2, 0.00005],
+  [3, 0.00005],
+  [4, 0.00007],
+  [5, 0.00019],
+  [6, 0.00120],
+  [7, 0.00989],
+  [8, 0.09820],
+  [9, 0.95600],
+  [10, 10.900],
 ];
 
 export const EXAMPLE_POINTS = MEASURED.map(([n, seconds]) => ({
