@@ -148,7 +148,7 @@ export default function Chapter5() {
         on both lines, matching the previous line:
         <div style={{ height: "0.3em" }} />
         <code>evals, evecs = np.linalg.eigh(H)</code><br />
-        <code>psi = evecs @ (np.exp(-1j * evals * dt) * (evecs.conj() @ psi0))</code>
+        <code>psi = evecs @ (np.exp(-1j * evals * dt) * (evecs.conj().T @ psi0))</code>
       </p>
 
       <p>
@@ -177,7 +177,7 @@ export default function Chapter5() {
       </Step>
 
 
-      <h2>What does a quantum computer do differently?</h2>
+      <h2>Quantum computers for quantum maths</h2>
 
       <p>
         A quantum computer doesn't build any matrices. The state of{" "}
