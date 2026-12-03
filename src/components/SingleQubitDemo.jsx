@@ -3,11 +3,35 @@ import CodeRunner from "./CodeRunner";
 import BlochPlayer from "./BlochPlayer";
 import { useCodeRun } from "../lib/usePython";
 import { fmtComplex } from "../lib/format";
+import { EXAMPLE_SINGLE_QUBIT } from "../data/exampleSingleQubit";
+import ExampleNote from "./ExampleNote";
 import rawCode from "../python/single_qubit.py?raw";
 import collect from "../python/collect_single.py?raw";
 import "./Demos.css";
 
 const defaultCode = rawCode.replace(/\r\n/g, "\n");
+
+// The saved example is for the demo's default setup: the Hamiltonian and the starting
+// state, exactly as they are in single_qubit.py. These are those two lines.
+const defaultLine = (start) => defaultCode.split("\n").find((line) => line.startsWith(start));
+const DEFAULT_SETUP = [
+  { start: "H = ", line: defaultLine("H = ") },
+  { start: "psi0 = ", line: defaultLine("psi0 = ") },
+];
+
+const isDefaultSetup = (code) => {
+  const lines = code.split("\n");
+  return DEFAULT_SETUP.every(({ line }) => lines.includes(line));
+};
+
+// Put the default setup back, keeping any other changes the reader has made to the code.
+function withDefaultSetup(code) {
+  const next = DEFAULT_SETUP.reduce(
+    (c, { start, line }) => c.replace(new RegExp(`^${start}.*$`, "m"), () => line),
+    code
+  );
+  return isDefaultSetup(next) ? next : defaultCode;
+}
 
 // Each preset is one line of the Python code above. Picking one swaps that line;
 // editing the code by hand makes the menu show "custom".
@@ -46,11 +70,15 @@ function selected(code, presets, pick) {
 export default function SingleQubitDemo() {
   const [code, setCode] = useState(defaultCode);
   const { status, stdout, error, result, pythonPhase, run } = useCodeRun();
+  const [example, setExample] = useState(false); // showing the saved example instead of a calculated result?
 
   const hKey = selected(code, HAMILTONIANS, (p) => p.line);
   const sKey = selected(code, STATES, (p) => p);
+  const exampleShown = example && isDefaultSetup(code);
+  const shown = exampleShown ? EXAMPLE_SINGLE_QUBIT : result;
 
   function apply(next) {
+    setExample(false);
     setCode(next);
     if (pythonPhase === "ready") run(next, collect); // Python already loaded: show the result straight away
   }
@@ -76,12 +104,24 @@ export default function SingleQubitDemo() {
             {sKey === "custom" && <option value="custom" disabled>custom (edited)</option>}
           </select>
         </label>
+        <button
+          className="demo-button demo-button-quiet"
+          onClick={() => {
+            setCode(withDefaultSetup(code));
+            setExample(true);
+          }}
+        >
+          Use example results
+        </button>
       </div>
 
       <CodeRunner
         code={code}
         onChange={setCode}
-        onRun={() => run(code, collect)}
+        onRun={() => {
+          setExample(false);
+          run(code, collect);
+        }}
         onReset={() => setCode(defaultCode)}
         status={status}
         pythonPhase={pythonPhase}
@@ -91,10 +131,10 @@ export default function SingleQubitDemo() {
 
       <BlochPlayer
         titles={[""]}
-        times={result?.times}
-        data={result ? [result.bloch] : null}
+        times={shown?.times}
+        data={shown ? [shown.bloch] : null}
         readout={({ t, index }) => {
-          const [ar, ai, br, bi] = result.amps[index];
+          const [ar, ai, br, bi] = shown.amps[index];
           return (
             <>
               <span>t = {t.toFixed(2)} s</span>
@@ -106,6 +146,15 @@ export default function SingleQubitDemo() {
         }}
       />
 
+      <ExampleNote show={exampleShown}>
+        {"This is a saved example for the default setup (the Hamiltonian X, starting in |0\u27e9), not calculated on your device. Press Run to calculate it yourself."}
+      </ExampleNote>
+      {pythonPhase === "error" && !exampleShown && (
+        <p className="demo-hint">
+          Python couldn't be loaded here (some school and work networks block it). You can still see an example of
+          the default setup with &ldquo;Use example results&rdquo;.
+        </p>
+      )}
       {HAMILTONIANS[hKey] && <p className="demo-hint">{HAMILTONIANS[hKey].hint}</p>}
     </div>
   );

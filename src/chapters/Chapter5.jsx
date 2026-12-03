@@ -157,11 +157,16 @@ export default function Chapter5() {
       </p>
 
       <p>
-        With tricks like this, more clever maths and more computing power, 
-        supercomputers have simulated around 45 qubits. In 2017 one
-        of the world's largest machines did it by using half a petabyte of
-        memory, just to hold the state. For some special systems, like chains
-        that are only weakly entangled, other methods can go further still.
+        With tricks like this &mdas; you can see more examples{" "}
+        <a href="https://qm.qft.org/math-toolkit/matrix-exponentials-numerically/" target="_blank" rel="noopener noreferrer">
+          here
+        </a>
+        , more clever maths and more computing power, supercomputers have
+        simulated around 45 qubits. 
+        In 2017 one of the world's largest machines did it by using half a
+        petabyte of memory, just to hold the state. 
+        For some special systems, like chains that are only weakly entangled, 
+        other methods can go further still.
       </p>
 
       <p>
